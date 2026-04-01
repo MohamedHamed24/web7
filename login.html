@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لاين باص | حجز تذاكر ذكي</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --secondary: #4f46e5;
+            --accent: #f59e0b;
+            --danger: #ef4444;
+            --success: #10b981;
+            --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --glass: rgba(255, 255, 255, 0.9);
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Cairo', sans-serif;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: var(--bg-gradient);
+            color: #1f2937;
+        }
+
+        .main-card {
+            background: var(--glass);
+            width: 95%;
+            max-width: 1000px;
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            backdrop-filter: blur(10px);
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 850px) {
+            .main-card { grid-template-columns: 1fr; }
+        }
+
+        /* الجزء الأيمن: البيانات */
+        .booking-side {
+            border-left: 2px solid #e5e7eb;
+            padding-left: 20px;
+        }
+
+        h2 { color: var(--secondary); margin-bottom: 30px; }
+
+        .form-group { margin-bottom: 20px; }
+
+        label { display: block; margin-bottom: 8px; font-weight: bold; color: #4b5563; }
+
+        select, input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 12px;
+            transition: 0.3s;
+            outline: none;
+        }
+
+        select:focus { border-color: var(--primary); }
+
+        /* الجزء الأيسر: الحافلة */
+        .bus-layout {
+            text-align: center;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+        }
+
+        .legend-item { display: flex; align-items: center; gap: 5px; }
+        .dot { width: 15px; height: 15px; border-radius: 4px; }
+
+        .seats-wrapper {
+            background: #334155;
+            padding: 30px 15px;
+            border-radius: 40px 40px 15px 15px;
+            position: relative;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
+            max-width: 300px;
+            margin: 0 auto;
+        }
+
+        /* واجهة الحافلة */
+        .seats-wrapper::before {
+            content: "المقود 🚌";
+            position: absolute;
+            top: 10px;
+            right: 40px;
+            color: #94a3b8;
+            font-size: 0.8rem;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        .seat {
+            height: 35px;
+            background: #cbd5e1;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .seat:not(.occupied):hover {
+            transform: scale(1.1);
+            background: #94a3b8;
+        }
+
+        .seat.selected {
+            background: var(--accent) !important;
+            box-shadow: 0 0 15px var(--accent);
+        }
+
+        .seat.occupied {
+            background: #475569;
+            cursor: not-allowed;
+            opacity: 0.4;
+        }
+
+        /* الممر بين المقاعد */
+        .grid .seat:nth-child(4n+2) { margin-left: 20px; }
+
+        /* الفاتورة */
+        .bill-box {
+            background: #f8fafc;
+            padding: 20px;
+            border-radius: 15px;
+            margin-top: 20px;
+        }
+
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--secondary);
+        }
+
+        .btn-pay {
+            width: 100%;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: 0.3s;
+        }
+
+        .btn-pay:hover { background: var(--secondary); transform: translateY(-2px); }
+
+        /* حركات */
+        @keyframes popIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .main-card { animation: popIn 0.6s ease-out; }
+    </style>
+</head>
+<body>
+
+<div class="main-card">
+    <div class="booking-side">
+        <h2>تفاصيل الرحلة</h2>
+        
+        <div class="form-group">
+            <label>شركة النقل المفضلة</label>
+            <select id="company">
+                <option value="120" selected>إيست دلتا (120 ج.م)</option>
+                <option value="250">جو باص VIP (250 ج.م)</option>
+                <option value="180">سوبر جيت (180 ج.م)</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>تاريخ السفر</label>
+            <input type="date" id="date" value="2024-05-20">
+        </div>
+
+        <div class="bill-box">
+            <div class="total-row">
+                <span>عدد المقاعد:</span>
+                <span id="count">0</span>
+            </div>
+            <hr>
+            <div class="total-row">
+                <span>الإجمالي:</span>
+                <span><span id="total">0</span> ج.م</span>
+            </div>
+        </div>
+
+        <button class="btn-pay" onclick="confirmBooking()">تأكيد الحجز والتالي</button>
+    </div>
+
+    <div class="bus-layout">
+        <div class="legend">
+            <div class="legend-item"><div class="dot" style="background: #cbd5e1;"></div> متاح</div>
+            <div class="legend-item"><div class="dot" style="background: var(--accent);"></div> مختار</div>
+            <div class="legend-item"><div class="dot" style="background: #475569;"></div> محجوز</div>
+        </div>
+
+        <div class="seats-wrapper">
+            <div class="grid" id="seatsContainer">
+                </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const container = document.getElementById('seatsContainer');
+    const companySelect = document.getElementById('company');
+    const countText = document.getElementById('count');
+    const totalText = document.getElementById('total');
+
+    // إعدادات افتراضية
+    let ticketPrice = parseInt(companySelect.value);
+    const totalSeats = 32;
+
+    // 1. إنشاء المقاعد برمجياً
+    function initBus() {
+        container.innerHTML = '';
+        for (let i = 0; i < totalSeats; i++) {
+            const seat = document.createElement('div');
+            seat.classList.add('seat');
+            
+            // جعل بعض المقاعد محجوزة عشوائياً
+            if (Math.random() < 0.15) {
+                seat.classList.add('occupied');
+            }
+
+            seat.addEventListener('click', () => {
+                if (!seat.classList.contains('occupied')) {
+                    seat.classList.toggle('selected');
+                    updateSummary();
+                }
+            });
+
+            container.appendChild(seat);
+        }
+    }
+
+    // 2. تحديث السعر والعدد
+    function updateSummary() {
+        const selectedSeats = document.querySelectorAll('.grid .seat.selected');
+        const selectedCount = selectedSeats.length;
+        
+        countText.innerText = selectedCount;
+        totalText.innerText = selectedCount * ticketPrice;
+    }
+
+    // 3. تغيير السعر عند تغيير الشركة
+    companySelect.addEventListener('change', (e) => {
+        ticketPrice = parseInt(e.target.value);
+        updateSummary();
+        // إعادة محاكاة المقاعد ليعطي إحساساً بالديناميكية
+        initBus();
+        countText.innerText = '0';
+        totalText.innerText = '0';
+    });
+
+    // 4. تأكيد الحجز
+    function confirmBooking() {
+        const finalCount = countText.innerText;
+        if (finalCount === '0') {
+            alert('عذراً، يجب اختيار مقعد واحد على الأقل!');
+        } else {
+            alert(`تم تأكيد حجزك لـ ${finalCount} مقاعد بنجاح.\nنتمنى لك رحلة سعيدة!`);
+            location.reload();
+        }
+    }
+
+    // تشغيل النظام عند التحميل
+    initBus();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لاين باص برو | حجز محطات مصر</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --dark-bg: #0b1120; 
+            --card-bg: #1e293b; 
+            --primary: #06b6d4; 
+            --primary-hover: #22d3ee;
+            --accent: #fbbf24; 
+            --text-main: #f8fafc; 
+            --text-dim: #94a3b8; 
+            --glass: rgba(255, 255, 255, 0.03);
+        }
+
+        * { box-sizing: border-box; font-family: 'Cairo', sans-serif; }
+
+        body {
+            background-color: var(--dark-bg);
+            background-image: radial-gradient(circle at top right, #ffffff, #dfe8ff);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            display: grid;
+            grid-template-columns: 1.6fr 1fr;
+            gap: 25px;
+        }
+
+        @media (max-width: 1000px) { .container { grid-template-columns: 1fr; } }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.4);
+            margin-bottom: 25px;
+        }
+
+        h2 { margin-top: 0; color: var(--primary); font-size: 1.3rem; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #334155; padding-bottom: 15px; }
+
+        .input-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-bottom: 20px; }
+        .group { display: flex; flex-direction: column; gap: 8px; }
+        
+        label { color: var(--text-dim); font-size: 0.8rem; font-weight: bold; display: flex; align-items: center; gap: 8px; }
+
+        .input-with-icon { position: relative; display: flex; align-items: center; }
+        .input-with-icon i { position: absolute; right: 12px; color: var(--primary); pointer-events: none; }
+        
+        select, input {
+            background: #0f172a;
+            border: 1px solid #334155;
+            padding: 12px;
+            border-radius: 8px;
+            color: white;
+            font-size: 0.95rem;
+            width: 100%;
+            outline: none;
+            transition: 0.3s;
+        }
+
+        /* تنسيق خاص لخانة التاريخ مع الأيقونة */
+        .date-input { padding-right: 35px !important; }
+        input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1); cursor: pointer; }
+
+        select:focus, input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.2); }
+
+        .trips-scroll { max-height: 450px; overflow-y: auto; padding-right: 5px; }
+        .trips-scroll::-webkit-scrollbar { width: 5px; }
+        .trips-scroll::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 10px; }
+
+        .trip-item {
+            background: var(--glass);
+            border: 1px solid #334155;
+            margin-bottom: 10px;
+            padding: 18px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .trip-item:hover { border-color: var(--primary); background: rgba(6, 182, 212, 0.05); }
+        .trip-item.active { border-color: var(--primary); background: rgba(6, 182, 212, 0.15); border-width: 2px; }
+
+        .trip-info b { font-size: 1.1rem; color: var(--text-main); display: block; }
+        .trip-price b { color: var(--accent); font-size: 1.4rem; display: block; }
+
+        .sidebar { position: sticky; top: 20px; }
+        .row { display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 0.9rem; }
+        .row b { color: var(--text-main); text-align: left; max-width: 60%; }
+        .total-row { border-top: 1px solid #334155; padding-top: 15px; margin-top: 15px; }
+        .total-row b { font-size: 1.8rem; color: var(--primary); }
+
+        .btn-pay {
+            width: 100%; padding: 18px; border: none; border-radius: 10px;
+            background: var(--primary); color: #000; font-weight: 800;
+            font-size: 1.1rem; cursor: pointer; transition: 0.3s; margin-top: 10px;
+        }
+
+        .btn-pay:hover:not(:disabled) { background: var(--primary-hover); transform: translateY(-2px); }
+        .btn-pay:disabled { opacity: 0.3; cursor: not-allowed; }
+
+        .badge { background: #06b6d422; color: var(--primary); padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; margin-right: 8px; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="main-side">
+        <div class="card">
+            <h2> تخصيص المسار والمحطات</h2>
+            <div class="input-grid">
+                <div class="group">
+                    <label>من مدينة</label>
+                    <select id="fromCity" onchange="updateUI()"></select>
+                </div>
+                <div class="group">
+                    <label>من محطة (تحديد دقيق)</label>
+                    <input type="text" id="fromStation" placeholder="مثلاً: محطة رمسيس" oninput="updateUI()">
+                </div>
+                <div class="group">
+                    <label>إلى مدينة</label>
+                    <select id="toCity" onchange="updateUI()"></select>
+                </div>
+                <div class="group">
+                    <label>إلى محطة (تحديد دقيق)</label>
+                    <input type="text" id="toStation" placeholder="مثلاً: محطة محرم بك" oninput="updateUI()">
+                </div>
+                
+                <div class="group">
+                    <label>تاريخ السفر</label>
+                    <div class="input-with-icon">
+                        <i class="fa-solid fa-calendar-days"></i>
+                        <input type="date" id="travelDate" class="date-input" onchange="updateUI()">
+                    </div>
+                </div>
+
+                <div class="group">
+                    <label>عدد التذاكر</label>
+                    <input type="number" id="ticketCount" min="1" max="50" value="1" onchange="updateUI()">
+                </div>
+            </div>
+
+            <div class="group" style="margin-bottom: 25px;">
+                <label>اختر شركة النقل</label>
+                <select id="company" onchange="generateTrips()">
+                    <option value="">-- اختر الشركة لعرض المواعيد --</option>
+                    <option value="go">جو باص (Go Bus)</option>
+                    <option value="super">سوبر جيت (SuperJet)</option>
+                    <option value="blue">بلو باص (Blue Bus)</option>
+                    <option value="swvl">سويفل (SWVL)</option>
+                    <option value="delta">شرق الدلتا</option>
+                    <option value="west">غرب ووسط الدلتا</option>
+                </select>
+            </div>
+
+            <div id="tripsArea" class="hidden">
+                <h2> المواعيد المكثفة المتاحة</h2>
+                <div id="tripsList" class="trips-scroll"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="sidebar">
+        <div class="card">
+            <h2> فاتورة الحجز</h2>
+            <div class="row"><span>من:</span> <b id="sumFrom">-</b></div>
+            <div class="row"><span>إلى:</span> <b id="sumTo">-</b></div>
+            <div class="row"><span>الشركة:</span> <b id="sumCompany">-</b></div>
+            <div class="row"><span>التاريخ:</span> <b id="sumDate">-</b></div>
+            <div class="row"><span>عدد المسافرين:</span> <b id="sumTickets">1 مسافر</b></div>
+            <div class="row"><span>وقت التحرك:</span> <b id="sumTime">-</b></div>
+            
+            <div class="total-row row">
+                <span>الإجمالي الصافي:</span>
+                <b id="sumTotal">0 ج.م</b>
+            </div>
+            <button class="btn-pay" id="payBtn" disabled onclick="bookNow()">تأكيد وحجز الرحلة</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const cities = ["القاهرة", "الإسكندرية", "طنطا", "المنصورة", "بورسعيد", "السويس", "شرم الشيخ", "الغردقة", "مطروح", "المنيا", "أسيوط", "سوهاج", "قنا", "الأقصر", "أسوان", "دمياط", "كفر الشيخ", "الزقازيق", "بنها"];
+
+    const denseSchedule = [
+        {t: "12:00 ص", p: 250, d: "ليلي مكيف"}, {t: "02:00 ص", p: 250, d: "ليلي مكيف"},
+        {t: "04:00 ص", p: 200, d: "فجر اقتصادي"}, {t: "06:00 ص", p: 300, d: "VIP صباحي"},
+        {t: "07:30 ص", p: 300, d: "مباشر"}, {t: "09:00 ص", p: 350, d: "Business"},
+        {t: "10:30 ص", p: 350, d: "Business"}, {t: "12:00 ظ", p: 300, d: "ظهيرة مميز"},
+        {t: "01:30 ظ", p: 300, d: "ظهيرة مميز"}, {t: "03:00 م", p: 300, d: "عصر مباشر"},
+        {t: "04:30 م", p: 400, d: "Royal Class"}, {t: "06:00 م", p: 400, d: "Royal Class"},
+        {t: "07:30 م", p: 350, d: "VIP مسائي"}, {t: "09:00 م", p: 350, d: "VIP مسائي"},
+        {t: "10:30 م", p: 500, d: "Elite Aero"}, {t: "11:59 م", p: 500, d: "Elite Aero"}
+    ];
+
+    function init() {
+        const from = document.getElementById('fromCity');
+        const to = document.getElementById('toCity');
+        cities.sort().forEach(c => {
+            from.innerHTML += `<option value="${c}">${c}</option>`;
+            to.innerHTML += `<option value="${c}">${c}</option>`;
+        });
+        from.value = "القاهرة"; to.value = "الإسكندرية";
+        document.getElementById('travelDate').valueAsDate = new Date();
+        updateUI();
+    }
+
+    function generateTrips() {
+        const comp = document.getElementById('company').value;
+        const list = document.getElementById('tripsList');
+        const area = document.getElementById('tripsArea');
+        if(!comp) { area.classList.add('hidden'); return; }
+        area.classList.remove('hidden');
+        let multiplier = 1;
+        if(comp === 'blue' || comp === 'go') multiplier = 1.5;
+        if(comp === 'delta' || comp === 'west') multiplier = 0.6;
+        list.innerHTML = denseSchedule.map(trip => `
+            <div class="trip-item" onclick="selectTrip(this, '${trip.t}', ${Math.round(trip.p * multiplier)})">
+                <div class="trip-info">
+                    <b>${trip.t} <span class="badge">${trip.d}</span></b>
+                    <span>متاح حجز فوري</span>
+                </div>
+                <div class="trip-price">
+                    <b>${Math.round(trip.p * multiplier)} ج.م</b>
+                </div>
+            </div>
+        `).join('');
+        document.getElementById('sumCompany').innerText = document.getElementById('company').options[document.getElementById('company').selectedIndex].text;
+        updateUI();
+    }
+
+    let basePrice = 0;
+    let selectedTime = "";
+
+    function selectTrip(el, time, price) {
+        document.querySelectorAll('.trip-item').forEach(i => i.classList.remove('active'));
+        el.classList.add('active');
+        selectedTime = time;
+        basePrice = price;
+        document.getElementById('sumTime').innerText = time;
+        updateUI();
+    }
+
+    function updateUI() {
+        const fromCity = document.getElementById('fromCity').value;
+        const fromStation = document.getElementById('fromStation').value || "(محطة عامة)";
+        const toCity = document.getElementById('toCity').value;
+        const toStation = document.getElementById('toStation').value || "(محطة عامة)";
+        const tickets = parseInt(document.getElementById('ticketCount').value) || 1;
+        const date = document.getElementById('travelDate').value;
+        document.getElementById('sumFrom').innerText = fromCity + " - " + fromStation;
+        document.getElementById('sumTo').innerText = toCity + " - " + toStation;
+        document.getElementById('sumTickets').innerText = tickets + " مسافر";
+        document.getElementById('sumDate').innerText = date;
+        document.getElementById('sumTotal').innerText = (tickets * basePrice) + " ج.م";
+        document.getElementById('payBtn').disabled = !(basePrice > 0 && date !== "");
+    }
+
+    function bookNow() { alert("تم الحجز بنجاح!"); }
+    init();
+</script>
+</body>
+</html>
